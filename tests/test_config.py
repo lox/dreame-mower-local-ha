@@ -15,6 +15,7 @@ def test_defaults(tmp_path):
     cfg = load(write(tmp_path))
     assert (cfg.broker_port, cfg.vendor, cfg.device_model) == (19973, "dreame", "dreame.mower.g2540d")
     assert cfg.commands is False and cfg.settings_write is False
+    assert cfg.cloud_api is False and cfg.api_port == 13267
     assert cfg.manufacturer == "Dreame"
 
 
@@ -31,6 +32,13 @@ def test_bad_values_are_refused_without_echo(tmp_path, opts):
     for v in opts.values():
         if isinstance(v, str) and v:
             assert v not in str(e.value)
+
+
+def test_api_tls_pair_must_be_complete(tmp_path):
+    assert load(write(tmp_path, api_tls_cert_file="chain.pem", api_tls_key_file="key.pem")).api_tls_cert_file == "chain.pem"
+    for opts in ({"api_tls_cert_file": "chain.pem"}, {"api_tls_key_file": "key.pem"}):
+        with pytest.raises(ConfigError):
+            load(write(tmp_path, **opts))
 
 
 def test_password_not_in_repr():

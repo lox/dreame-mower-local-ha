@@ -40,6 +40,10 @@ options:
   broker_port: 19973
   web_port: 8098
   voice_port: 19977
+  cloud_api: false
+  api_port: 13267
+  api_tls_cert_file: ""
+  api_tls_key_file: ""
   mqtt_host: ""
   mqtt_port: 1883
   mqtt_username: ""
@@ -79,6 +83,10 @@ schema:
   broker_port: "port"
   web_port: "port"
   voice_port: "port"
+  cloud_api: "bool"
+  api_port: "port"
+  api_tls_cert_file: "str?"
+  api_tls_key_file: "str?"
   mqtt_host: "str?"
   mqtt_port: "port"
   mqtt_username: "str?"
