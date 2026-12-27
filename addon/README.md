@@ -308,6 +308,14 @@ side subscribes to nothing, so nothing from Home Assistant can reach the mower.
 
 The entities need Home Assistant's MQTT broker. The add-on finds the Mosquitto add-on by itself.
 
+## MOVA app API relay (optional)
+
+`cloud_api: true` relays the MOVAhome app's known HTTPS API paths on `api_port` (default 13267) to the vendor. It is off
+by default and independent of mower commands. Empty `api_tls_cert_file` and `api_tls_key_file` reuse the mower chain;
+set both when the app needs a hostname-appropriate certificate. This is an observation and compatibility step, not full
+local app control: local `sendCommand` comes next. See [docs/MOVA.md](../docs/MOVA.md) for endpoints, video/STUN evidence
+and rollout order.
+
 ## DNS
 
 The mower finds its broker by name. You answer that one name with your Home Assistant host's address, so the

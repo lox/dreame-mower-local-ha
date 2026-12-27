@@ -26,7 +26,7 @@ import sys
 import urllib.parse
 from types import SimpleNamespace
 
-from . import config, dnsd, entities, httpd, onboard, preflight, relay, supervisor, tables, uploads, voice, web
+from . import cloud_api, config, dnsd, entities, httpd, onboard, preflight, relay, supervisor, tables, uploads, voice, web
 from . import mqtt_codec as m
 from .ble_link import BleLink
 from .broker import Broker, tls_context
@@ -80,6 +80,8 @@ def port_list(cfg, setup_mode):
     out = [(cfg.web_port, "tcp", "127.0.0.1")]
     if not setup_mode:
         out += [(cfg.broker_port, "tcp", ""), (cfg.voice_port, "tcp", "")]
+        if cfg.cloud_api:
+            out.append((cfg.api_port, "tcp", ""))
     if cfg.dns == "on":
         out.append((53, "udp", cfg.bind_host or cfg.advertise_host))
     return out
@@ -299,7 +301,7 @@ async def start(cfg, root, host=None):
     log.info("broker listens on %s", "every address" if where["broker"] is None else
              f"{len(where['broker'])} address(es)")
     app = SimpleNamespace(cfg=cfg, store=store, setup_mode=setup_mode, dns=None, discovery=None, held=set(), voice=None,
-                          tasks=set())
+                          cloud_api_server=None, tasks=set())
     app.ports = port_list(cfg, setup_mode)
     app.port_results = await preflight.check_ports(app.ports)  # before our own listeners hold them
 
@@ -372,6 +374,12 @@ async def start(cfg, root, host=None):
         except OSError as e:
             log.error("voice pack server not started on port %d (%s): the mower gets the vendor's address",
                       cfg.voice_port, type(e).__name__)
+        if cfg.cloud_api:
+            api_tls = tls if not cfg.api_tls_cert_file else tls_context(cfg.api_tls_cert_file, cfg.api_tls_key_file)
+            app.cloud_api_server = await httpd.serve(where["broker"], cfg.api_port,
+                                                     cloud_api.CloudAPI(cfg, recorder=recorder).handle, ssl=api_tls)
+            app.held.add((cfg.api_port, "tcp"))
+            log.info("cloud API relay listens on port %d", cfg.api_port)
     if cfg.dns == "on":
         try:
             app.dns = await dnsd.start([] if setup_mode else dns_names(cfg), cfg.advertise_host, where["dns"])
@@ -396,6 +404,8 @@ async def stop(app):
     if app.discovery is not None:
         await app.discovery.stop()
     await httpd.stop(app.web)
+    if app.cloud_api_server is not None:
+        await httpd.stop(app.cloud_api_server)
     if app.voice is not None:
         await httpd.stop(app.voice)
     if app.dns is not None:

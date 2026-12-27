@@ -40,6 +40,10 @@ class Config:
     broker_port: int = _opt("port", 19973)
     web_port: int = _opt("port", 8098)
     voice_port: int = _opt("port", 19977)  # voice packs to the mower over HTTP (voice.py); outside setup mode
+    cloud_api: bool = _opt("bool", False)  # relay the app HTTPS API to the vendor on api_port
+    api_port: int = _opt("port", 13267)
+    api_tls_cert_file: str = _opt("str?", "")  # empty: use the broker's chain; separate when the app needs a hostname
+    api_tls_key_file: str = _opt("str?", "")
     mqtt_host: str = _opt("str?", "")  # empty: Home Assistant's broker from the Supervisor, if any
     mqtt_port: int = _opt("port", 1883)
     mqtt_username: str = _opt("str?", "")
@@ -136,6 +140,8 @@ def load(path="/data/options.json") -> Config:
     if values.get("upstream_fingerprint") and not re.fullmatch(r"[0-9a-fA-F]{64}", values["upstream_fingerprint"]
                                                                  .replace(":", "")):
         errors.append("upstream_fingerprint: must be empty or a sha256 (64 hex digits, colons allowed)")
+    if bool(values.get("api_tls_cert_file")) != bool(values.get("api_tls_key_file")):
+        errors.append("api_tls_cert_file and api_tls_key_file: set both or neither")
     if values.get("upstream_insecure") and not values.get("upstream_host"):
         errors.append("upstream_insecure: needs upstream_host (an unchecked certificate and a looked-up address together "
                       "would let anyone on the path take the mower's credentials)")
