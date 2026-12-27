@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.9
+
+- MOVA app API relay: `cloud_api` relays known MOVAhome HTTPS paths on `api_port` (13267) with their original
+  form/JSON bodies, authorization headers and vendor responses. It is off by default. Empty `api_tls_cert_file` and
+  `api_tls_key_file` reuse the mower chain, or set both for a separate API certificate. The relay uses public
+  DNS-over-HTTPS, checks the vendor certificate and hostname, and records requests and responses with secrets masked.
+  TCP 8883 and UDP 20002 stay on Tencent while local `sendCommand` and video provisioning are built.
+- API responses no longer carry two `Content-Type` headers, which made Chrome report `ERR_INVALID_RESPONSE`.
+
 ## 0.6.8
 
 - A schedule with a frame the add-on cannot read is reported as unreadable (`tasks: null`) as a whole. It was listed up
