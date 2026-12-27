@@ -63,8 +63,9 @@ class CloudAPI:
                 return 503, {"error": "vendor API address unavailable"}, {}
             status, response_headers, data = await asyncio.wait_for(
                 self.fetch(addresses[0], req.method, req.target, body, headers), FETCH_TIMEOUT)
-            headers = {name: value for name, value in response_headers.items()
-                       if name in ("content-type", "content-language", "content-encoding")}
+            names = {"content-type": "Content-Type", "content-language": "Content-Language",
+                     "content-encoding": "Content-Encoding"}
+            headers = {names[name]: value for name, value in response_headers.items() if name in names}
             if self.recorder is not None:
                 self.recorder.record("to_app", req.path, data)
             return status, data, headers
