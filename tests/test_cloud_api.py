@@ -39,6 +39,7 @@ def test_relay_preserves_form_target_and_authorization(tls_files):
                 {"Authorization": "Basic app-public", "dreame-auth": "bearer token-placeholder",
                  "Content-Type": "application/x-www-form-urlencoded", "X-Not-Forwarded": "drop"})
             assert status == 200 and headers["content-language"] == "en" and headers["content-encoding"] == "gzip"
+            assert headers["content-type"] == "application/json"  # exactly one, not a second octet-stream default
             assert json.loads(body)["code"] == 0
     asyncio.run(go())
     assert seen["target"] == "/dreame-auth/oauth/token?source=app"
