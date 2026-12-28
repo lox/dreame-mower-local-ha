@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.11
+
+- In local mode, relayed `listV2` reports the mower's actual broker session in its `online` field instead of MOVA's
+  stale presence. Other devices and status fields are unchanged, and relay mode keeps MOVA's presence.
+
 ## 0.6.10
 
 - Local `sendCommand`: with `cloud_api` on and broker `mode: local`, property reads and allowlisted actions go through
