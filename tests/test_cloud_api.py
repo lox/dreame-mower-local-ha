@@ -71,6 +71,10 @@ def test_recorder_masks_form_and_json_secrets(tls_files, tmp_path):
     assert '"dir":"from_app"' in text and '"dir":"to_app"' in text
     assert "form-secret" not in text and "response-secret" not in text and "uid-placeholder-77" not in text
     assert "<masked>" in text
+    assert [entry["summary"] for entry in recorder.recent] == [
+        "from_app /dreame-auth/oauth/token",
+        "to_app /dreame-auth/oauth/token -> 200",
+    ]
 
 
 class FakeRobot:

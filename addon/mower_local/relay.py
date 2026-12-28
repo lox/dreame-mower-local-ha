@@ -212,7 +212,7 @@ class Recorder:
     def __init__(self, root, did=lambda: None, clock=None):
         self.folder = root / RELAY_DIR
         self._did = did
-        self._now = clock or (lambda: datetime.datetime.now(datetime.timezone.utc))
+        self._now = clock or (lambda: datetime.datetime.now(datetime.UTC))
         self.recent = collections.deque(maxlen=RECENT)
         self._waiting = {}  # command id -> its entry in recent
         self.on_reply = lambda command, reply: None  # __main__: robot.relay_reply, with the masked bodies
@@ -260,6 +260,11 @@ class Recorder:
         inner = body.get("data") if isinstance(body, dict) and isinstance(body.get("data"), dict) else body
         rid = inner.get("id") if isinstance(inner, dict) else None
         rid = rid if type(rid) in (int, str) else None
+        if direction in ("from_app", "to_app"):
+            status = f" -> {extra['status']}" if "status" in extra else ""
+            self.recent.append({"at": entry["at"], "summary": f"{direction} {topic}{status}",
+                                "body": entry.get("body"), "reply": None})
+            return
         if extra.get("dropped"):  # shown on the page too, never matched with a reply
             self.recent.append({"at": entry["at"], "summary": f"DROPPED ({extra['dropped']})", "body": entry.get("body"),
                                 "reply": None})
@@ -345,9 +350,9 @@ async def pump(src, dst, on_packet, pending=b"", keep=None):
         buf += data
 
 
-OTA_WORDS = re.compile(r"ota|upgrade|firmware|otc", re.I)  # in a method name (miIO.ota, ota_*, _otc.info)
-OTA_URL = re.compile(r"https?://[^\s\"']+", re.I)
-OTA_FILE = re.compile(r"\.(bin|pkg|img|zip|tar\.gz)$", re.I)
+OTA_WORDS = re.compile(r"ota|upgrade|firmware|otc", re.IGNORECASE)  # in a method name (miIO.ota, ota_*, _otc.info)
+OTA_URL = re.compile(r"https?://[^\s\"']+", re.IGNORECASE)
+OTA_FILE = re.compile(r"\.(bin|pkg|img|zip|tar\.gz)$", re.IGNORECASE)
 OTA_OP = 8  # tables.py: task opcode 8 is OTA
 OTA_PAIRS = ()  # (siid, aiid) pairs known as OTA on this mower: none in tables.py or PROTOCOL.md yet
 VOICE_OP = 16  # task opcode 16: download a voice pack (vendor app, relay 11 Dec: d {"url", "type": 0})
