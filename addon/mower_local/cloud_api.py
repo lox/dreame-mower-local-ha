@@ -67,6 +67,26 @@ class CloudAPI:
                                                 "result": {"message": str(e) or "device may be offline"}}}, \
                 {"Content-Type": "application/json"}
 
+    def local_presence(self, data):
+        """Replace only the mower's stale vendor presence with its local session state."""
+        try:
+            document = json.loads(data)
+            page = document["data"].get("page") or document["data"]["data"]["page"]
+            records = page["records"]
+        except (ValueError, KeyError, AttributeError, TypeError):
+            return data
+        if not isinstance(records, list):
+            return data
+        did = str(self.robot.broker.did)
+        online = bool(self.robot.online)
+        changed = False
+        for record in records:
+            if isinstance(record, dict) and str(record.get("did")) == did \
+                    and record.get("online") is not online:
+                record["online"] = online
+                changed = True
+        return json.dumps(document, separators=(",", ":")).encode() if changed else data
+
     async def handle(self, req):
         if req.method not in ("GET", "HEAD", "POST"):
             return 405, {"error": "method not allowed"}, {"Allow": "GET, HEAD, POST"}
@@ -94,6 +114,9 @@ class CloudAPI:
                 return 503, {"error": "vendor API address unavailable"}, {}
             status, response_headers, data = await asyncio.wait_for(
                 self.fetch(addresses[0], req.method, req.target, body, headers), FETCH_TIMEOUT)
+            if req.path == "/dreame-user-iot/iotuserbind/device/listV2" \
+                    and self.robot is not None and not self.robot.relay:
+                data = self.local_presence(data)
             names = {"content-type": "Content-Type", "content-language": "Content-Language",
                      "content-encoding": "Content-Encoding"}
             headers = {names[name]: value for name, value in response_headers.items() if name in names}

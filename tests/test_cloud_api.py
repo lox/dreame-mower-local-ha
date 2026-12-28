@@ -3,12 +3,13 @@ import json
 from types import SimpleNamespace
 
 from conftest import client_ssl, http_request
+
 from mower_local import __main__ as main
 from mower_local import httpd, relay
 from mower_local.broker import RobotOffline, tls_context
-from mower_local.guard import Denied
 from mower_local.cloud_api import CloudAPI
 from mower_local.config import Config
+from mower_local.guard import Denied
 
 
 async def running(tls_files, handler, cfg=None, recorder=None, robot=None):
@@ -76,6 +77,7 @@ class FakeRobot:
     def __init__(self, did="-123106682", relay_mode=False):
         self.broker = SimpleNamespace(did=did)
         self.relay = relay_mode
+        self.online = True
         self.calls = []
 
     async def call(self, method, params):
@@ -164,6 +166,31 @@ def test_allowlist_is_narrow_and_shard_specific(tls_files):
     asyncio.run(go())
     assert calls == ["/dreame-iot-com-20000/device/sendCommand", "/dreame-user-iot/iotuserbind/device/listV2",
                      "/dreame-auth/oauth/token"]
+
+
+def test_listv2_uses_local_presence_only_in_local_mode(tls_files):
+    robot = FakeRobot()
+
+    async def upstream(req):
+        return 200, {"data": {"page": {"records": [
+            {"did": -123106682, "online": robot.relay, "latestStatus": 2},
+            {"did": "other", "online": False},
+        ], "total": 2}}}, {}
+
+    async def go():
+        async for _, port in running(tls_files, upstream, robot=robot):
+            status, _, body = await http_request(port, "GET", "/dreame-user-iot/iotuserbind/device/listV2")
+            assert status == 200
+            records = json.loads(body)["data"]["page"]["records"]
+            assert records[0] == {"did": -123106682, "online": True, "latestStatus": 2}
+            assert records[1]["online"] is False
+            robot.online = False
+            robot.relay = True
+            status, _, body = await http_request(port, "GET", "/dreame-user-iot/iotuserbind/device/listV2")
+            assert status == 200
+            records = json.loads(body)["data"]["page"]["records"]
+            assert records[0]["online"] is True  # relay mode keeps the vendor's value
+    asyncio.run(go())
 
 
 def test_chunked_vendor_response(tls_files):
