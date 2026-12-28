@@ -168,6 +168,32 @@ def test_allowlist_is_narrow_and_shard_specific(tls_files):
                      "/dreame-auth/oauth/token"]
 
 
+def test_plugin_and_product_paths_relay(tls_files):
+    paths = [
+        "/dreame-product/public/common-plugin",
+        "/dreame-product/public/product-resource-config",
+        "/dreame-product/public/products/by-models",
+        "/dreame-product/public/products/by-pids",
+        "/dreame-product/public/v1/productCategory",
+        "/dreame-product/public/v1/productCategory/by-models",
+        "/dreame-product/public/v1/productCategory/by-pids",
+        "/dreame-product/upgrades/appplugin",
+        "/dreame-product/upgrades/sdk",
+        "/dreame-system/appCommonUrl/queryUrlByCountryBatch",
+        "/dreame-product/app/mova.mower.g2584a/confignet.json",
+    ]
+
+    async def upstream(req):
+        return 200, {"code": 0}, {}
+
+    async def go():
+        async for _, port in running(tls_files, upstream):
+            for path in paths:
+                status, _, _ = await http_request(port, "GET", path)
+                assert status == 200, path
+    asyncio.run(go())
+
+
 def test_listv2_uses_local_presence_only_in_local_mode(tls_files):
     robot = FakeRobot()
 
