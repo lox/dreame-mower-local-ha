@@ -341,7 +341,7 @@ class Broker:
         if not cid:
             return self._refuse(s, _BAD_ID, "empty client id")  # inferred: no server-assigned ids
         robot = cid.startswith(ROBOT_PREFIX)
-        if not robot and self.relay is not None:
+        if not robot and self.relay is not None and not self.integration_api:
             return self._refuse(s, _NOT_AUTHORISED, "relay mode: mower clients only")
         if not robot and not self.integration_api:
             peer = _peer_ip((s.writer.get_extra_info("peername") or ("",))[0])
@@ -425,6 +425,7 @@ class Broker:
                     cb(pkt.topic, pkt.payload)
                 except Exception:
                     log.exception("robot publish handler failed on %s", topic_label(pkt.topic))
+            self.send_to_subscribers(pkt.topic, pkt.payload)
 
         def to_mower(pkt):
             if isinstance(pkt, m.Connack) and slot is not None and slot.session is not s:
@@ -434,8 +435,10 @@ class Broker:
                     slot.session = s
                     log.info("robot online (relay)")
                     self._notify(slot, True)
-            elif isinstance(pkt, m.Publish) and rec is not None:
-                rec.record("to_mower", pkt.topic, pkt.payload)
+            elif isinstance(pkt, m.Publish):
+                if rec is not None:
+                    rec.record("to_mower", pkt.topic, pkt.payload)
+                self.send_to_subscribers(pkt.topic, pkt.payload)
 
         held = set()  # QoS 2 ids of dropped publishes: their PUBREL is answered here, never passed on
 
@@ -511,6 +514,7 @@ class Broker:
                     cb(pkt.topic, pkt.payload)
                 except Exception:
                     log.exception("robot publish handler failed on %s", topic_label(pkt.topic))
+            self.send_to_subscribers(pkt.topic, pkt.payload)
         elif isinstance(pkt, m.Ack):
             if pkt.kind == m.PUBREL:
                 s.qos2_in.discard(pkt.packet_id)

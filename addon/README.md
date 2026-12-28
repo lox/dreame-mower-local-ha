@@ -312,9 +312,9 @@ The entities need Home Assistant's MQTT broker. The add-on finds the Mosquitto a
 
 `cloud_api: true` relays the MOVAhome app's known HTTPS API paths on `api_port` (default 13267) to the vendor. It is off
 by default and independent of mower commands. Empty `api_tls_cert_file` and `api_tls_key_file` reuse the mower chain;
-set both when the app needs a hostname-appropriate certificate. This is an observation and compatibility step, not full
-local app control: local `sendCommand` comes next. See [docs/MOVA.md](../docs/MOVA.md) for endpoints, video/STUN evidence
-and rollout order.
+set both when the app needs a hostname-appropriate certificate. With broker `mode: local`, `sendCommand` is answered by
+the mower and its publishes reach app subscriptions; other API paths still relay. See [docs/MOVA.md](../docs/MOVA.md)
+for endpoints, video/STUN evidence and rollout order.
 
 ## DNS
 
