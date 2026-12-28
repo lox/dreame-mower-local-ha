@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.12
+
+- Relay MOVAhome's plugin and product-configuration paths so a clean install or cache reset can rebuild the mower UI:
+  common plugins, product resources and categories, app SDK/plugin metadata and per-model `confignet.json`.
+
 ## 0.6.11
 
 - In local mode, relayed `listV2` reports the mower's actual broker session in its `online` field instead of MOVA's

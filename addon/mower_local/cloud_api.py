@@ -31,6 +31,16 @@ PATHS = {
     "/dreame-user-iot/iotmqttdomain/v2/list",
     "/dreame-user-iot/iotuserdata/getDeviceData",
     "/dreame-user-iot/iotfile/getDownloadUrl",
+    "/dreame-product/public/common-plugin",
+    "/dreame-product/public/product-resource-config",
+    "/dreame-product/public/products/by-models",
+    "/dreame-product/public/products/by-pids",
+    "/dreame-product/public/v1/productCategory",
+    "/dreame-product/public/v1/productCategory/by-models",
+    "/dreame-product/public/v1/productCategory/by-pids",
+    "/dreame-product/upgrades/appplugin",
+    "/dreame-product/upgrades/sdk",
+    "/dreame-system/appCommonUrl/queryUrlByCountryBatch",
     "/dreame-third-video/tx/user/accesstoken",
     "/dreame-third-video/tx/mgr/dev/getIdentity",
     "/dreame-third-video/tx/dev/getP2PInfo",
@@ -46,7 +56,9 @@ class CloudAPI:
         self.resolve, self.context, self.recorder, self.robot = resolve, context, recorder, robot
 
     def allowed(self, path):
-        return path in PATHS or path == self.command_path
+        return path in PATHS or path == self.command_path or (
+            path.startswith("/dreame-product/app/") and path.endswith("/confignet.json")
+        )
 
     async def local_command(self, body):
         try:
