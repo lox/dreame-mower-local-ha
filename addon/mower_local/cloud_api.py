@@ -160,7 +160,7 @@ class CloudAPI:
                      "content-encoding": "Content-Encoding"}
             headers = {names[name]: value for name, value in response_headers.items() if name in names}
             if self.recorder is not None:
-                self.recorder.record("to_app", req.path, data)
+                self.recorder.record("to_app", req.path, data, status=status)
             return status, data, headers
         except ERRORS as e:
             log.info("cloud API relay failed: %s", type(e).__name__)

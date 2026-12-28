@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.15
+
+- The `/relay` page now includes recent MOVAhome API requests and responses with masked bodies and upstream statuses,
+  alongside MQTT commands, so app login and plugin failures can be inspected directly.
+
 ## 0.6.14
 
 - Log each relayed API path and its upstream status, plus rejected paths, without logging credentials. This exposes
