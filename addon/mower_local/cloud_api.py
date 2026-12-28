@@ -99,6 +99,29 @@ class CloudAPI:
                 changed = True
         return json.dumps(document, separators=(",", ":")).encode() if changed else data
 
+    def local_status(self, data):
+        """Fill online and battery values the vendor omits while its broker is unused."""
+        try:
+            document = json.loads(data)
+            rows = document["data"]
+        except (ValueError, KeyError, TypeError):
+            return data
+        if not isinstance(rows, list):
+            return data
+        battery = self.robot.battery()
+        changed = False
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            key = row.get("key")
+            if key == "online" and row.get("value") is not self.robot.online:
+                row["value"] = bool(self.robot.online)
+                changed = True
+            elif key == "battery" and battery is not None and row.get("value") != battery:
+                row["value"] = battery
+                changed = True
+        return json.dumps(document, separators=(",", ":")).encode() if changed else data
+
     async def handle(self, req):
         if req.method not in ("GET", "HEAD", "POST"):
             return 405, {"error": "method not allowed"}, {"Allow": "GET, HEAD, POST"}
@@ -126,9 +149,11 @@ class CloudAPI:
                 return 503, {"error": "vendor API address unavailable"}, {}
             status, response_headers, data = await asyncio.wait_for(
                 self.fetch(addresses[0], req.method, req.target, body, headers), FETCH_TIMEOUT)
-            if req.path == "/dreame-user-iot/iotuserbind/device/listV2" \
-                    and self.robot is not None and not self.robot.relay:
-                data = self.local_presence(data)
+            if self.robot is not None and not self.robot.relay:
+                if req.path == "/dreame-user-iot/iotuserbind/device/listV2":
+                    data = self.local_presence(data)
+                elif req.path == "/dreame-user-iot/iotstatus/props":
+                    data = self.local_status(data)
             names = {"content-type": "Content-Type", "content-language": "Content-Language",
                      "content-encoding": "Content-Encoding"}
             headers = {names[name]: value for name, value in response_headers.items() if name in names}
