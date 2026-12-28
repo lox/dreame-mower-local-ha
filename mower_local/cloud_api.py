@@ -126,6 +126,7 @@ class CloudAPI:
         if req.method not in ("GET", "HEAD", "POST"):
             return 405, {"error": "method not allowed"}, {"Allow": "GET, HEAD, POST"}
         if not self.allowed(req.path):
+            log.info("cloud API path not allowed: %s", req.path)
             return 404, {"error": "not found"}, {}
         body = await req.body(BODY_MAX)
         headers = {name: req.headers[name] for name in FORWARD_HEADERS if name in req.headers}
@@ -149,6 +150,7 @@ class CloudAPI:
                 return 503, {"error": "vendor API address unavailable"}, {}
             status, response_headers, data = await asyncio.wait_for(
                 self.fetch(addresses[0], req.method, req.target, body, headers), FETCH_TIMEOUT)
+            log.info("cloud API %s -> %d", req.path, status)
             if self.robot is not None and not self.robot.relay:
                 if req.path == "/dreame-user-iot/iotuserbind/device/listV2":
                     data = self.local_presence(data)

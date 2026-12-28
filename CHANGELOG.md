@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.14
+
+- Log each relayed API path and its upstream status, plus rejected paths, without logging credentials. This exposes
+  MOVAhome plugin/configuration failures directly in the add-on log.
+
 ## 0.6.13
 
 - In local mode, `iotstatus/props` supplies the mower's local `online` and `battery` values when MOVA omits them,
