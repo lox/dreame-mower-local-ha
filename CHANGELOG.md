@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.10
+
+- Local `sendCommand`: with `cloud_api` on and broker `mode: local`, property reads and allowlisted actions go through
+  the mower's existing guard and return its acknowledgements. With broker `mode: relay`, the vendor answers as before.
+- MOVAhome and other non-mower MQTT clients can connect when `cloud_api` is on. Mower publishes are forwarded to their
+  subscriptions, so the app's online state no longer depends on MOVA's broker.
+
 ## 0.6.9
 
 - MOVA app API relay: `cloud_api` relays known MOVAhome HTTPS paths on `api_port` (13267) with their original

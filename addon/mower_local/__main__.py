@@ -308,7 +308,7 @@ async def start(cfg, root, host=None):
     did = cfg.device_id or store.did()
     device_ip = cfg.device_ip if cfg.device_ip not in ("", "any") else (pinned_peer or "")
     app.broker = broker = Broker(did, device_ip, learn_did=None if cfg.device_id else store.set_did,
-                                 integration_api=False,  # mower clients only: nothing else may connect
+                                 integration_api=cfg.cloud_api,  # app clients only when the API is on
                                  learn_ip=None if device_ip else store.set_robot_address)
     app.robot = robot = Robot(broker, commands=cfg.commands, settings_write=cfg.settings_write,
                               map_edit=cfg.map_edit, schedule_edit=cfg.schedule_edit, relay=cfg.relay,
@@ -377,7 +377,8 @@ async def start(cfg, root, host=None):
         if cfg.cloud_api:
             api_tls = tls if not cfg.api_tls_cert_file else tls_context(cfg.api_tls_cert_file, cfg.api_tls_key_file)
             app.cloud_api_server = await httpd.serve(where["broker"], cfg.api_port,
-                                                     cloud_api.CloudAPI(cfg, recorder=recorder).handle, ssl=api_tls)
+                                                     cloud_api.CloudAPI(cfg, recorder=recorder, robot=robot).handle,
+                                                     ssl=api_tls)
             app.held.add((cfg.api_port, "tcp"))
             log.info("cloud API relay listens on port %d", cfg.api_port)
     if cfg.dns == "on":

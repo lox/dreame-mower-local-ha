@@ -167,7 +167,7 @@ def test_takeover_keeps_robot_online(tls_files):
     run(go())
 
 
-def test_no_fan_out_and_no_client_writes_to_robot(tls_files):
+def test_robot_publish_fanout_and_no_client_writes_to_robot(tls_files):
     async def go():
         async with running(tls_files) as (b, port):
             got = []
@@ -181,9 +181,10 @@ def test_no_fan_out_and_no_client_writes_to_robot(tls_files):
             await other.publish(RESULT, b"{}")
             await robot.nothing()
             assert got == []
-            # Robot publishes reach the handler only, never another client.
+            # Robot publishes reach the handler and matching app subscriptions.
             await robot.publish(STATUS, b"{}")
-            await other.nothing()
+            pkt = await other.recv()
+            assert (pkt.topic, pkt.payload) == (STATUS, b"{}")
             assert got == [(STATUS, b"{}")]
             # Positive controls: the explicit paths do deliver.
             b.send_to_robot(CTRL, b"ok")

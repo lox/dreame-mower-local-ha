@@ -12,6 +12,9 @@ import ssl
 from urllib.parse import parse_qsl
 
 from . import relay
+from .broker import RobotOffline
+from .guard import Denied
+from .robot import RobotError
 
 log = logging.getLogger(__name__)
 
@@ -36,14 +39,33 @@ ERRORS = (OSError, ValueError, IndexError, EOFError, asyncio.LimitOverrunError)
 
 
 class CloudAPI:
-    def __init__(self, cfg, resolve=relay.resolve_public, context=None, upstream_port=None, recorder=None):
+    def __init__(self, cfg, resolve=relay.resolve_public, context=None, upstream_port=None, recorder=None, robot=None):
         self.host = f"{cfg.region}.{cfg.api_domain}"
         self.port = upstream_port or cfg.api_port
         self.command_path = f"/dreame-iot-com-{cfg.robot_shard}/device/sendCommand"
-        self.resolve, self.context, self.recorder = resolve, context, recorder
+        self.resolve, self.context, self.recorder, self.robot = resolve, context, recorder, robot
 
     def allowed(self, path):
         return path in PATHS or path == self.command_path
+
+    async def local_command(self, body):
+        try:
+            envelope = body if isinstance(body, dict) else {}
+            data = envelope.get("data")
+            did = self.robot.broker.did
+            if not isinstance(data, dict) or envelope.get("did") != did or data.get("did") != did \
+                    or type(data.get("id")) is not int or not isinstance(data.get("method"), str) \
+                    or not isinstance(data.get("params"), (list, dict)):
+                return 400, {"error": "bad sendCommand envelope"}, {}
+            rid, result = data["id"], await self.robot.call(data["method"], data["params"])
+            return 200, {"code": 0, "data": {"id": rid, "result": result}}, {"Content-Type": "application/json"}
+        except Denied as e:
+            return 400, {"code": 400, "data": {"id": data.get("id"), "result": {"message": str(e)}}}, \
+                {"Content-Type": "application/json"}
+        except (RobotOffline, RobotError, TimeoutError) as e:
+            return 200, {"code": 80001, "data": {"id": data.get("id"),
+                                                "result": {"message": str(e) or "device may be offline"}}}, \
+                {"Content-Type": "application/json"}
 
     async def handle(self, req):
         if req.method not in ("GET", "HEAD", "POST"):
@@ -57,6 +79,15 @@ class CloudAPI:
             if req.headers.get("content-type", "").split(";", 1)[0] == "application/x-www-form-urlencoded":
                 payload = json.dumps(dict(parse_qsl(body.decode("utf-8", "replace")))).encode()
             self.recorder.record("from_app", req.path, payload)
+        if req.path == self.command_path and self.robot is not None and not self.robot.relay:
+            try:
+                body = json.loads(body)
+            except (ValueError, RecursionError):
+                body = {}
+            status, payload, headers = await self.local_command(body)
+            if self.recorder is not None:
+                self.recorder.record("to_app", req.path, json.dumps(payload).encode())
+            return status, payload, headers
         try:
             addresses = await asyncio.to_thread(self.resolve, self.host)
             if not addresses:

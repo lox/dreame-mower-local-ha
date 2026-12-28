@@ -80,19 +80,18 @@ Known paths are:
 The MOVA shard is `20000`. The `getDeviceData` response carries chunked map/track data. TX provisioning returns the
 Tencent access token, device identity and XP2P information used by the existing camera integration.
 
-**Relay mode is not yet full local app control.** MOVAhome commands sent through the vendor HTTPS API normally continue
-to the vendor MQTT broker. In `mode: local`, the mower is connected to this add-on instead, so those commands need a
-local `sendCommand` implementation. In broker `mode: relay`, the vendor path remains intact and the relay lets us learn
-app behavior first. Camera task 400 likewise needs a working local command path before local video can start.
+**Local app control uses three paths together.** With `cloud_api` on and broker `mode: local`, `sendCommand` goes through
+the existing guarded `Robot.call` path instead of the vendor, non-mower MQTT clients can connect, and mower publishes
+are forwarded to their subscriptions. Plain actions still need `commands: true`, settings writes need their own options,
+and camera task 400 needs `camera: true`. With broker `mode: relay`, the vendor answers `sendCommand` as before and the
+relay remains useful for learning. Other API paths still relay to MOVA, so this is not yet a complete local cloud.
 
 ## Next slices
 
-1. Implement `sendCommand` locally for property reads and the existing command envelopes, preserving mower
-   acknowledgements and error codes. Then the app no longer needs the vendor broker for basic control.
-2. Return local `listV2`, device info and MQTT domain data from the configured mower identity. Relay OAuth initially;
+1. Return local `listV2`, device info and MQTT domain data from the configured mower identity. Relay OAuth initially;
    a local password grant can follow after its exact response fields are captured.
-3. Serve map/file responses locally or relay them until object naming and expiry behavior are proven.
-4. Keep Tencent TX provisioning and STUN vendor-backed. Add local replacements only when offline camera tests require
+2. Serve map/file responses locally or relay them until object naming and expiry behavior are proven.
+3. Keep Tencent TX provisioning and STUN vendor-backed. Add local replacements only when offline camera tests require
    them. Do not redirect TCP 8883 or UDP 20002 merely because they are vendor connections.
 
 Before enabling the API on the house, add a DNS override for only `sg.iot.mova-tech.com` to the Green. Keep the
