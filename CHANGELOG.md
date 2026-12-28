@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.13
+
+- In local mode, `iotstatus/props` supplies the mower's local `online` and `battery` values when MOVA omits them,
+  so MOVAhome shows live presence and charge instead of an offline device with an empty battery.
+
 ## 0.6.12
 
 - Relay MOVAhome's plugin and product-configuration paths so a clean install or cache reset can rebuild the mower UI:

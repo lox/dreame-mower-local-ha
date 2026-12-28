@@ -80,6 +80,9 @@ class FakeRobot:
         self.online = True
         self.calls = []
 
+    def battery(self):
+        return 95
+
     async def call(self, method, params):
         self.calls.append((method, params))
         if method == "get_properties":
@@ -216,6 +219,30 @@ def test_listv2_uses_local_presence_only_in_local_mode(tls_files):
             assert status == 200
             records = json.loads(body)["data"]["page"]["records"]
             assert records[0]["online"] is True  # relay mode keeps the vendor's value
+    asyncio.run(go())
+
+
+def test_status_props_use_local_online_and_battery(tls_files):
+    robot = FakeRobot()
+
+    async def upstream(req):
+        return 200, {"code": 0, "data": [
+            {"key": "online"}, {"key": "battery"}, {"key": "other", "value": 7},
+        ]}, {}
+
+    async def go():
+        async for _, port in running(tls_files, upstream, robot=robot):
+            status, _, body = await http_request(port, "POST", "/dreame-user-iot/iotstatus/props")
+            assert status == 200
+            assert json.loads(body)["data"] == [
+                {"key": "online", "value": True},
+                {"key": "battery", "value": 95},
+                {"key": "other", "value": 7},
+            ]
+            robot.relay = True
+            status, _, body = await http_request(port, "POST", "/dreame-user-iot/iotstatus/props")
+            assert status == 200
+            assert json.loads(body)["data"][0] == {"key": "online"}
     asyncio.run(go())
 
 
